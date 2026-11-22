@@ -424,7 +424,9 @@ export function ResumePreview({
     >
       {document.displayConfig.sectionOrder.map((key) =>
         visible.has(key) && sections[key] ? (
-          <div key={key}>{sections[key]}</div>
+          <div key={key} data-resume-section={key}>
+            {sections[key]}
+          </div>
         ) : null,
       )}
     </article>

@@ -160,25 +160,40 @@ select {
 
   /* The resume is printed at 100% browser scale; zoom is what gives the
      familiar smaller type size. The JS helper before window.print() picks the
-     largest zoom that still fits and writes the three custom properties. */
+     largest zoom that still fits and writes the custom properties below. */
   #resume-preview {
     break-inside: auto;
     zoom: var(--resume-print-zoom, 0.6);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     height: var(--resume-print-height, 480.45mm);
     padding-top: var(--resume-print-pad-top, 2.73mm) !important;
   }
 
-  #resume-preview > * {
-    flex: 0 0 auto;
-  }
-
-  /* Editor keeps an empty spacer block in some layouts; it would eat one of
-     the stretched gaps. */
+  /* Editor keeps an empty spacer block in some layouts; remove it so the
+     section gaps stay even. */
   #resume-preview > div:empty {
     display: none;
+  }
+
+  /* Spread the spare page height over five levels of the vertical rhythm,
+     weighted, instead of opening up four huge gaps between sections. */
+  #resume-preview > div + div {
+    padding-top: var(--rhythm-section, 1.73mm);
+  }
+
+  [data-resume-section="intern"] section > div + div {
+    padding-top: var(--rhythm-company, 1.08mm);
+  }
+
+  [data-resume-section] section > h2 + * {
+    padding-top: var(--rhythm-heading, 0.65mm);
+  }
+
+  [data-resume-section="intern"] section > div > p + ol {
+    padding-top: var(--rhythm-intro, 0.65mm);
+  }
+
+  #resume-preview ol > li + li {
+    margin-top: calc(0.125rem + var(--rhythm-bullet, 0.22mm)) !important;
   }
 
   h1,
