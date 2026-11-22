@@ -17,6 +17,7 @@ import { ResumeListSidebar } from "@/components/resumes/resume-list-sidebar";
 import { ResumePreview } from "@/components/resumes/resume-preview";
 import { ResumeTopbar } from "@/components/resumes/resume-topbar";
 import { appFetch } from "@/lib/app-fetch";
+import { prepareResumeForPrint } from "@/lib/resume-print";
 import { cn } from "@/lib/utils";
 import { createResume } from "@/modules/resumes/client-actions";
 import { getEducationItems } from "@/modules/resumes/education";
@@ -668,7 +669,10 @@ export function ResumeEditor({
         name={name}
         version={activeVersion}
         onNameChange={changeName}
-        onExportPdf={() => window.print()}
+        onExportPdf={() => {
+          prepareResumeForPrint();
+          window.print();
+        }}
         onCopyMarkdown={copyMarkdown}
         leftPanelOpen={leftPanelOpen}
         onToggleLeftPanel={toggleLeftPanel}
