@@ -93,16 +93,18 @@ export function prepareResumeForPrint(): void {
     );
 
     // A short resume at the capped zoom would leave centimetres of air. Grow the
-    // type instead of stretching gaps: re-search above the cap until the page is
-    // genuinely full (budget leaves the optical bottom margin intact).
+    // type instead of stretching gaps. Print rasterisation runs a few mm taller
+    // than the screen measure at these zooms, so the grown path budgets extra
+    // bottom safety (calibrated against real A4 output).
     if (slack > 12) {
-      const grown = search(MAX_ZOOM, 0.85, FIT_BUDGET_MM - 1.1);
+      const grownBudget = CONTENT_HEIGHT_MM - OPTICAL_TOP_PAD_MM - 5.5;
+      const grown = search(MAX_ZOOM, 0.85, grownBudget);
       if (grown > zoom) {
         zoom = grown;
         naturalHeight = physicalHeightAt(zoom);
         slack = Math.max(
           0,
-          CONTENT_HEIGHT_MM - OPTICAL_TOP_PAD_MM - naturalHeight - RHYTHM_SAFETY_MM,
+          CONTENT_HEIGHT_MM - OPTICAL_TOP_PAD_MM - naturalHeight - 5.5,
         );
       }
     }
