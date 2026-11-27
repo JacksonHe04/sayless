@@ -659,6 +659,16 @@ export function ResumeEditor({
     );
   }
 
+  // Automation hook: external exporters (sayless-resume skill) reuse the exact
+  // in-app print preparation instead of stacking their own scale on top of it.
+  useEffect(() => {
+    (window as unknown as { __saylessPreparePrint?: () => void }).__saylessPreparePrint =
+      prepareResumeForPrint;
+    return () => {
+      delete (window as unknown as { __saylessPreparePrint?: () => void }).__saylessPreparePrint;
+    };
+  }, []);
+
   if (resumes.length === 0 && currentId === "") {
     return <ResumeEmptyState />;
   }

@@ -20,8 +20,7 @@ const CONTENT_HEIGHT_MM = 288.27; // filled height that leaves a 5mm optical bot
 const FIT_BUDGET_MM = 286; // safety gap: screen measurement runs a hair short of print
 const OPTICAL_TOP_PAD_MM = 1.64; // font ascent sits above the line box by this much
 const RHYTHM_SAFETY_MM = 1.35; // keep a hair of slack so the block never spills to page 2
-const DEFAULT_ZOOM = 0.6;
-const MAX_ZOOM = 0.6; // 0.61 re-wraps a bullet in the current template
+const MAX_ZOOM = 0.6; // cap for dense resumes: 0.61 re-wraps a bullet there
 
 // How much of the slack each kind of gap gets. Bigger weight = more of the
 // extra space lands there; keeping all five non-zero is what avoids the
@@ -35,10 +34,12 @@ const RHYTHM_WEIGHTS = {
 } as const;
 
 function countRhythmPoints(article: HTMLElement) {
-  const sections = article.querySelectorAll("[data-resume-section]");
+  // Hidden sections (empty projects / awards wrappers) must not earn gap budget.
+  const visible = (el: Element) => (el as HTMLElement).offsetHeight > 0;
+  const sections = [...article.querySelectorAll("[data-resume-section]")].filter(visible);
   const intern = article.querySelector('[data-resume-section="intern"]');
-  const companies = intern ? intern.querySelectorAll("section > div") : [];
-  const bulletPoints = article.querySelectorAll("ol > li + li").length;
+  const companies = intern ? [...intern.querySelectorAll("section > div")].filter(visible) : [];
+  const bulletPoints = [...article.querySelectorAll("ol > li + li")].filter(visible).length;
   return {
     section: Math.max(0, sections.length - 1),
     company: Math.max(0, companies.length - 1),
@@ -65,28 +66,47 @@ export function prepareResumeForPrint(): void {
 
   let zoom: number;
   try {
-    let best = DEFAULT_ZOOM;
-    let lo = 0.5;
-    let hi = MAX_ZOOM;
-    for (let i = 0; i < 9; i += 1) {
-      const mid = (lo + hi) / 2;
+    const physicalHeightAt = (z: number) => {
       // A printed page laid out at `zoom` has a CSS width of paper / zoom.
-      clone.style.width = `${CONTENT_WIDTH_MM / mid}mm`;
-      const physicalHeight = clone.scrollHeight * mid * MM_PER_PX;
-      if (physicalHeight <= FIT_BUDGET_MM) {
-        best = mid;
-        lo = mid;
-      } else {
-        hi = mid;
+      clone.style.width = `${CONTENT_WIDTH_MM / z}mm`;
+      return clone.scrollHeight * z * MM_PER_PX;
+    };
+    const search = (lo: number, hi: number, budget: number) => {
+      let best = lo;
+      for (let i = 0; i < 10; i += 1) {
+        const mid = (lo + hi) / 2;
+        if (physicalHeightAt(mid) <= budget) {
+          best = mid;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
       }
-    }
-    zoom = Math.min(best, MAX_ZOOM);
+      return best;
+    };
 
-    const naturalHeight = clone.scrollHeight * zoom * MM_PER_PX;
-    const slack = Math.max(
+    zoom = Math.min(search(0.5, MAX_ZOOM, FIT_BUDGET_MM), MAX_ZOOM);
+    let naturalHeight = physicalHeightAt(zoom);
+    let slack = Math.max(
       0,
       CONTENT_HEIGHT_MM - OPTICAL_TOP_PAD_MM - naturalHeight - RHYTHM_SAFETY_MM,
     );
+
+    // A short resume at the capped zoom would leave centimetres of air. Grow the
+    // type instead of stretching gaps: re-search above the cap until the page is
+    // genuinely full (budget leaves the optical bottom margin intact).
+    if (slack > 12) {
+      const grown = search(MAX_ZOOM, 0.85, FIT_BUDGET_MM - 1.1);
+      if (grown > zoom) {
+        zoom = grown;
+        naturalHeight = physicalHeightAt(zoom);
+        slack = Math.max(
+          0,
+          CONTENT_HEIGHT_MM - OPTICAL_TOP_PAD_MM - naturalHeight - RHYTHM_SAFETY_MM,
+        );
+      }
+    }
+
     const points = countRhythmPoints(article);
     const totalWeight = (Object.keys(RHYTHM_WEIGHTS) as Array<keyof typeof RHYTHM_WEIGHTS>).reduce(
       (sum, key) => sum + RHYTHM_WEIGHTS[key] * points[key],
